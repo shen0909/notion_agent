@@ -1,0 +1,300 @@
+# Notion AI Agent
+
+一个基于 LangChain 的智能 Notion 助手，让 AI 能够通过自然语言操作你的 Notion 工作空间。
+
+## 特性
+
+- 🔍 **智能搜索**: 在 Notion 中搜索页面和数据库
+- 📖 **内容读取**: 获取并理解页面内容
+- 🗃️ **数据库查询**: 根据条件查询数据库条目
+- ➕ **创建条目**: 向数据库添加新项目
+- ✏️ **更新属性**: 修改现有数据库项的属性
+- 📝 **追加内容**: 向页面添加新内容
+
+## 技术栈
+
+- **Python 3.10+**
+- **LangChain**: Agent 框架
+- **notion-client**: Notion API 客户端
+- **Pydantic**: 配置管理
+- **OpenAI / Anthropic**: LLM 支持
+
+## 快速开始
+
+### 1. 安装依赖
+
+使用 Poetry:
+
+```bash
+poetry install
+```
+
+或使用 pip:
+
+```bash
+pip install langchain langchain-openai langchain-anthropic notion-client pydantic pydantic-settings python-dotenv
+```
+
+### 2. 配置环境变量
+
+复制示例配置文件：
+
+```bash
+cp .env.example .env
+```
+
+编辑 `.env` 文件，填入你的 API 密钥：
+
+```env
+# Notion API Key (从 https://www.notion.so/my-integrations 获取)
+NOTION_API_KEY=secret_xxxxxxxxxxxxx
+
+# LLM API Key
+LLM_API_KEY=sk-xxxxxxxxxxxxx
+LLM_PROVIDER=openai  # 或 anthropic
+LLM_MODEL=gpt-4      # 或 claude-3-opus-20240229
+```
+
+#### 获取 Notion API Key:
+
+1. 访问 [Notion Integrations](https://www.notion.so/my-integrations)
+2. 点击 "+ New integration"
+3. 给你的集成命名（如 "AI Agent"）
+4. 复制 "Internal Integration Token"
+5. 在 Notion 中，打开你想要访问的页面/数据库
+6. 点击右上角 "..." → "Add connections" → 选择你的集成
+
+### 3. 运行
+
+#### 交互式模式:
+
+```bash
+poetry run python -m src.main
+```
+
+或:
+
+```bash
+python -m src.main
+```
+
+#### 单次查询模式:
+
+```bash
+python -m src.main "搜索我的项目计划"
+```
+
+## 使用示例
+
+### 搜索页面
+
+```
+You: 搜索包含"会议"的页面
+Agent: 找到了以下页面：
+       1. 周会记录 (ID: abc123)
+       2. 项目会议纪要 (ID: def456)
+```
+
+### 读取页面内容
+
+```
+You: 读取页面 abc123 的内容
+Agent: 这个页面包含以下内容：
+       # 周会记录
+
+       讨论了项目进度...
+       下周行动项：
+       • 完成设计稿
+       • 开始开发
+```
+
+### 查询数据库
+
+```
+You: 显示所有状态为"进行中"的任务
+Agent: 在任务数据库中找到 3 个进行中的任务：
+       1. 完成 API 集成 (优先级: 高)
+       2. 编写文档 (优先级: 中)
+       3. 代码审查 (优先级: 低)
+```
+
+### 创建新条目
+
+```
+You: 在任务数据库 xyz789 中创建一个新任务"测试功能"，状态为"待办"
+Agent: ✅ 成功创建新任务：
+       - 名称: 测试功能
+       - 状态: 待办
+       - ID: new123
+```
+
+### 更新条目
+
+```
+You: 将任务 new123 的状态改为"完成"
+Agent: ✅ 已更新任务状态为"完成"
+```
+
+### 追加内容
+
+```
+You: 在页面 abc123 添加"下次会议时间：周五下午3点"
+Agent: ✅ 已将内容追加到页面
+```
+
+## 项目结构
+
+```
+notion-ai-agent/
+├── .env.example            # 环境变量示例
+├── pyproject.toml          # Poetry 依赖配置
+├── README.md               # 项目文档
+└── src/
+    ├── __init__.py
+    ├── main.py             # CLI 入口
+    ├── config.py           # 配置管理
+    │
+    ├── services/
+    │   ├── __init__.py
+    │   └── notion_client.py  # Notion 客户端封装
+    │
+    ├── tools/
+    │   ├── __init__.py
+    │   └── notion_tools.py   # LangChain Tools 定义
+    │
+    └── core/
+        ├── __init__.py
+        ├── agent.py        # Agent 组装逻辑
+        └── prompts.py      # System Prompt 模板
+```
+
+## 可用工具
+
+Agent 配备了以下工具：
+
+### 1. `search_notion`
+- **功能**: 搜索页面和数据库
+- **参数**: 查询字符串
+- **返回**: 匹配的页面/数据库列表
+
+### 2. `get_page_content`
+- **功能**: 获取页面内容
+- **参数**: 页面 ID
+- **返回**: Markdown 格式的页面内容
+
+### 3. `query_database`
+- **功能**: 查询数据库
+- **参数**: 数据库 ID, 可选的过滤属性和值
+- **返回**: 匹配的数据库条目列表
+
+### 4. `add_item_to_database`
+- **功能**: 创建新的数据库条目
+- **参数**: 数据库 ID, 属性字典 JSON
+- **返回**: 新创建页面的 ID 和 URL
+
+### 5. `update_database_item_properties`
+- **功能**: 更新数据库条目属性
+- **参数**: 页面 ID, 属性字典 JSON
+- **返回**: 更新确认信息
+
+### 6. `append_text_to_page`
+- **功能**: 向页面追加文本
+- **参数**: 页面 ID, 文本内容
+- **返回**: 操作确认信息
+
+## 支持的属性类型
+
+在创建或更新数据库条目时，支持以下属性类型：
+
+- **Title/Name**: 字符串
+- **Select**: 字符串（如 "待办"、"进行中"、"完成"）
+- **Multi-select**: 字符串数组（如 ["标签1", "标签2"]）
+- **Rich Text**: 字符串
+- **Number**: 数字
+- **Checkbox**: 布尔值
+- **Date**: ISO 格式日期字符串（YYYY-MM-DD）
+
+## 开发
+
+### 运行测试
+
+```bash
+poetry run pytest
+```
+
+### 代码格式化
+
+```bash
+poetry run black src/
+```
+
+### 代码检查
+
+```bash
+poetry run ruff src/
+```
+
+## 扩展开发
+
+### 添加新工具
+
+1. 在 `src/tools/notion_tools.py` 中定义新函数
+2. 使用 `@tool` 装饰器
+3. 编写详细的 docstring
+4. 添加到 `get_all_notion_tools()` 返回列表
+
+示例:
+
+```python
+@tool
+def my_new_tool(param: str) -> str:
+    """
+    工具的详细描述。Agent 会根据这个描述决定何时使用。
+
+    Args:
+        param: 参数说明
+
+    Returns:
+        返回值说明
+    """
+    # 实现逻辑
+    return result
+```
+
+### 自定义 System Prompt
+
+编辑 `src/core/prompts.py` 中的 `get_system_prompt()` 函数来定制 Agent 的行为。
+
+## 故障排除
+
+### 问题: "NOTION_API_KEY is not set"
+
+**解决**: 确保你已经：
+1. 复制了 `.env.example` 为 `.env`
+2. 在 `.env` 中填入了有效的 Notion API Key
+3. 在工作目录运行程序
+
+### 问题: "Permission denied" 或找不到数据库
+
+**解决**:
+1. 检查你的 Notion Integration 是否已连接到目标页面/数据库
+2. 在 Notion 中：页面右上角 "..." → "Add connections" → 选择你的集成
+
+### 问题: LLM 响应慢或超时
+
+**解决**:
+1. 检查网络连接
+2. 尝试降低 `LLM_MAX_TOKENS` 值
+3. 考虑使用更快的模型（如 gpt-3.5-turbo）
+
+## 许可证
+
+MIT License
+
+## 贡献
+
+欢迎提交 Issue 和 Pull Request！
+
+## 联系
+
+如有问题，请提交 GitHub Issue。
