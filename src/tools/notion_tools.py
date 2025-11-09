@@ -335,10 +335,15 @@ def query_database(
     This tool retrieves entries from a database, optionally filtering by
     a single property. It supports filtering on Select, Title, and Text properties.
 
+    IMPORTANT: If filtering fails or you need to find specific items,
+    call this tool WITHOUT filter parameters first to get all items,
+    then search through the results manually.
+
     Args:
         database_id: The unique ID of the Notion database
         filter_property: (Optional) The name of the property to filter by.
                         Example: "Status", "Name", "Priority"
+                        Leave empty to get ALL items from the database
         filter_value: (Optional) The value to filter for.
                      Example: "In Progress", "High Priority"
 
@@ -349,12 +354,12 @@ def query_database(
         - url: The URL to the page
 
     Example:
-        >>> query_database("db123", "Status", "In Progress")
-        '[{"id": "page1", "properties": {"Name": "Task 1", "Status": "In Progress"}}]'
+        >>> query_database("db123")  # Get all items
+        >>> query_database("db123", "Status", "In Progress")  # Filter by status
 
     Use this tool when you need to:
-    - List all items in a database
-    - Find items with specific property values
+    - List all items in a database (don't provide filter parameters)
+    - Find items with specific property values (provide filter parameters)
     - Get an overview of database contents
     """
     try:
@@ -373,7 +378,7 @@ def query_database(
                     "property": filter_property,
                     "select": {"equals": filter_value}
                 }
-            elif filter_property.lower() in ["title", "name"]:
+            elif filter_property.lower() in ["title", "name", "名称"]:
                 # Title property
                 filter_obj = {
                     "property": filter_property,
@@ -386,12 +391,12 @@ def query_database(
                     "rich_text": {"contains": filter_value}
                 }
 
-        # Query the database
+        # Query the database (使用 data_sources.query 而不是 databases.query)
         query_params = {}
         if filter_obj:
             query_params["filter"] = filter_obj
 
-        response = client.databases.query(database_id=database_id, **query_params)
+        response = client.data_sources.query(data_source_id=database_id, **query_params)
 
         results = []
         for page in response.get("results", []):

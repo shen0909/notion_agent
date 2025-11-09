@@ -132,6 +132,12 @@ def run_interactive_mode():
                 print_help()
                 continue
 
+            # Check for clear history command
+            if user_input.lower() in ["clear", "reset", "新对话"]:
+                agent.clear_history()
+                print("\n✅ 对话历史已清除，开始新对话！")
+                continue
+
             # Process the query with the agent
             print("\n🔄 Processing...")
 

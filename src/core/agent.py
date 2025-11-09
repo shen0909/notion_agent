@@ -45,7 +45,7 @@ def create_llm():
 
 class SimpleNotionAgent:
     """
-    简化的 Notion Agent，直接使用工具绑定
+    简化的 Notion Agent，直接使用工具绑定，支持对话历史记忆
     """
 
     def __init__(self, verbose: bool = True, max_iterations: int = 15):
@@ -54,6 +54,9 @@ class SimpleNotionAgent:
         self.verbose = verbose
         self.max_iterations = max_iterations
         self.system_prompt = get_system_prompt()
+
+        # 对话历史记录 - 保存所有对话上下文
+        self.chat_history = []
 
         # 将工具绑定到 LLM
         self.llm_with_tools = self.llm.bind_tools(self.tools)
@@ -83,7 +86,7 @@ class SimpleNotionAgent:
 
     def invoke(self, input_dict: Dict[str, str]) -> Dict[str, str]:
         """
-        执行用户查询
+        执行用户查询，支持对话历史记忆
 
         Args:
             input_dict: 包含 "input" 键的字典
@@ -96,12 +99,21 @@ class SimpleNotionAgent:
         if self.verbose:
             print(f"\n💭 用户查询: {user_query}")
 
-        messages = [
-            SystemMessage(content=self.system_prompt),
-            HumanMessage(content=user_query)
-        ]
+        # 构建消息列表：系统提示 + 历史对话 + 新用户输入
+        messages = [SystemMessage(content=self.system_prompt)]
+
+        # 添加历史对话（只保留用户和助手的对话，不包括工具调用细节）
+        messages.extend(self.chat_history)
+
+        # 添加新的用户输入
+        messages.append(HumanMessage(content=user_query))
+
+        # 用于当前轮次工具调用的临时消息
+        current_messages = messages.copy()
 
         iteration = 0
+        final_response = None
+
         while iteration < self.max_iterations:
             iteration += 1
 
@@ -109,7 +121,7 @@ class SimpleNotionAgent:
                 print(f"\n🔄 迭代 {iteration}/{self.max_iterations}")
 
             # 调用 LLM
-            response = self.llm_with_tools.invoke(messages)
+            response = self.llm_with_tools.invoke(current_messages)
 
             # 检查是否有工具调用
             if hasattr(response, 'tool_calls') and response.tool_calls:
@@ -121,10 +133,10 @@ class SimpleNotionAgent:
                     # 执行工具
                     tool_result = self._execute_tool(tool_name, tool_input)
 
-                    # 将工具结果添加到消息历史
+                    # 将工具结果添加到当前消息历史
                     from langchain_core.messages import ToolMessage
-                    messages.append(AIMessage(content="", tool_calls=[tool_call]))
-                    messages.append(ToolMessage(
+                    current_messages.append(AIMessage(content="", tool_calls=[tool_call]))
+                    current_messages.append(ToolMessage(
                         content=tool_result,
                         tool_call_id=tool_call.get('id', ''),
                         name=tool_name
@@ -134,10 +146,27 @@ class SimpleNotionAgent:
                 if self.verbose:
                     print(f"\n✅ 最终回答:")
 
-                return {"output": response.content}
+                final_response = response.content
+                break
 
-        # 达到最大迭代次数
-        return {"output": "抱歉，我无法在有限的步骤内完成这个任务。请尝试简化您的请求。"}
+        if final_response is None:
+            final_response = "抱歉，我无法在有限的步骤内完成这个任务。请尝试简化您的请求。"
+
+        # 将本轮对话添加到历史记录（只保留用户问题和最终回答）
+        self.chat_history.append(HumanMessage(content=user_query))
+        self.chat_history.append(AIMessage(content=final_response))
+
+        # 限制历史记录长度，避免 token 过多（保留最近 10 轮对话）
+        if len(self.chat_history) > 20:  # 10轮 * 2条消息
+            self.chat_history = self.chat_history[-20:]
+
+        return {"output": final_response}
+
+    def clear_history(self):
+        """清除对话历史"""
+        self.chat_history = []
+        if self.verbose:
+            print("🗑️  对话历史已清除")
 
 
 def create_notion_agent(
