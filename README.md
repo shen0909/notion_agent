@@ -20,6 +20,8 @@
 - ➕ **创建条目**: 向数据库添加新项目
 - ✏️ **更新属性**: 修改现有数据库项的属性
 - 📝 **追加内容**: 向页面添加新内容
+- 🧠 **对话记忆**: Agent 能记住上下文，避免重复提问
+- 🚀 **智能自主**: 自动执行多步骤任务，无需人工干预
 
 ## 技术栈
 
@@ -99,25 +101,44 @@ LLM_MODEL=claude-3-opus-20240229
 5. 在 Notion 中，打开你想要访问的页面/数据库
 6. 点击右上角 "..." → "Add connections" → 选择你的集成
 
-### 3. 运行
+### 3. 测试配置
+
+运行测试脚本验证所有配置是否正确：
+
+```bash
+python3 test_gemini.py
+```
+
+这将测试：
+- ✅ 配置文件加载
+- ✅ Gemini API 连接
+- ✅ Notion Tools 加载
+
+### 4. 运行
 
 #### 交互式模式:
+
+```bash
+python3 -m src.main
+```
+
+或使用 Poetry:
 
 ```bash
 poetry run python -m src.main
 ```
 
-或:
-
-```bash
-python -m src.main
-```
-
 #### 单次查询模式:
 
 ```bash
-python -m src.main "搜索我的项目计划"
+python3 -m src.main "搜索我的项目计划"
 ```
+
+#### 对话管理命令:
+
+在交互模式下可以使用以下命令：
+- `clear` / `reset` / `新对话`: 清除对话历史，开始新对话
+- `quit` / `exit`: 退出程序
 
 ## 使用示例
 
@@ -177,13 +198,38 @@ You: 在页面 abc123 添加"下次会议时间：周五下午3点"
 Agent: ✅ 已将内容追加到页面
 ```
 
+### 智能对话记忆（新功能）
+
+```
+You: 这是我的任务数据库 https://www.notion.so/2547857ae5f280968...
+Agent: 好的，我已记录这个数据库 ID。
+
+You: 帮我查询 45 周的任务
+Agent: [自动使用之前提供的数据库 ID]
+      ✅ 找到 45 周任务：
+      - 任务 1: 完成 API 开发
+      - 任务 2: 编写测试用例
+      ...
+
+You: 将第一个任务标记为完成
+Agent: [记住"第一个任务"指的是"完成 API 开发"]
+      ✅ 已将任务"完成 API 开发"状态更新为完成
+```
+
 ## 项目结构
 
 ```
 notion-ai-agent/
 ├── .env.example            # 环境变量示例
+├── .env                    # 你的实际配置（不提交到 Git）
+├── .gitignore              # Git 忽略文件配置
 ├── pyproject.toml          # Poetry 依赖配置
 ├── README.md               # 项目文档
+├── GEMINI_SETUP.md         # Gemini 配置详细指南
+├── 快速开始.md             # 中文快速开始指南
+├── install_gemini.sh       # Gemini 依赖一键安装脚本
+├── test_gemini.py          # Gemini 配置测试脚本
+├── test_notion_api.py      # Notion API 连接诊断工具
 └── src/
     ├── __init__.py
     ├── main.py             # CLI 入口
@@ -199,8 +245,8 @@ notion-ai-agent/
     │
     └── core/
         ├── __init__.py
-        ├── agent.py        # Agent 组装逻辑
-        └── prompts.py      # System Prompt 模板
+        ├── agent.py        # Agent 组装逻辑（含对话记忆）
+        └── prompts.py      # System Prompt 模板（智能化指导）
 ```
 
 ## 可用工具
@@ -314,13 +360,29 @@ def my_new_tool(param: str) -> str:
 **解决**:
 1. 检查你的 Notion Integration 是否已连接到目标页面/数据库
 2. 在 Notion 中：页面右上角 "..." → "Add connections" → 选择你的集成
+3. 使用 `python3 test_notion_api.py` 测试数据库连接
+
+### 问题: 数据库查询失败 "Could not find database"
+
+**解决**:
+1. 确认数据库已与 Integration 共享
+2. 使用正确的数据库 ID（不是 view ID）
+3. 从 Notion URL 中提取正确的 ID：`https://www.notion.so/DATABASE_ID?v=view_id`
+4. 运行诊断工具：`python3 test_notion_api.py`
+
+### 问题: Agent 重复提问或忘记上下文
+
+**解决**:
+1. 确认使用的是最新版本代码（包含对话记忆功能）
+2. 如果需要重新开始，输入 `clear` 或 `新对话` 清除历史
+3. 检查 [src/core/agent.py](src/core/agent.py:59) 中 `self.chat_history` 是否存在
 
 ### 问题: LLM 响应慢或超时
 
 **解决**:
 1. 检查网络连接
 2. 尝试降低 `LLM_MAX_TOKENS` 值
-3. 考虑使用更快的模型（如 gpt-3.5-turbo）
+3. 考虑使用更快的模型（gemini-2.5-flash 已经很快）
 
 ## 许可证
 
