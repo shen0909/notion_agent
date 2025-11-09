@@ -2,6 +2,16 @@
 
 一个基于 LangChain 的智能 Notion 助手，让 AI 能够通过自然语言操作你的 Notion 工作空间。
 
+## ✨ 现已支持 Google Gemini！
+
+默认使用 **Google Gemini 2.5 Flash** 作为 AI 引擎，提供：
+- 🚀 **超快响应速度**
+- 💰 **免费额度慷慨**
+- 🌏 **优秀的中文支持**
+- 🎯 **最新 AI 技术**
+
+**快速开始**: 查看 [GEMINI_SETUP.md](GEMINI_SETUP.md) 获取详细的 Gemini 配置指南！
+
 ## 特性
 
 - 🔍 **智能搜索**: 在 Notion 中搜索页面和数据库
@@ -17,43 +27,68 @@
 - **LangChain**: Agent 框架
 - **notion-client**: Notion API 客户端
 - **Pydantic**: 配置管理
-- **OpenAI / Anthropic**: LLM 支持
+- **Google Gemini** (默认) / OpenAI / Anthropic: LLM 支持
 
 ## 快速开始
 
-### 1. 安装依赖
+### 🎉 使用 Gemini（推荐）
 
-使用 Poetry:
+**一键安装脚本**:
 
 ```bash
+./install_gemini.sh
+```
+
+**或手动安装**:
+
+```bash
+# 使用 pip
+pip install langchain langchain-google-genai google-generativeai notion-client pydantic pydantic-settings python-dotenv
+
+# 或使用 Poetry
 poetry install
 ```
 
-或使用 pip:
+### 配置 API Keys
 
-```bash
-pip install langchain langchain-openai langchain-anthropic notion-client pydantic pydantic-settings python-dotenv
-```
-
-### 2. 配置环境变量
-
-复制示例配置文件：
-
-```bash
-cp .env.example .env
-```
-
-编辑 `.env` 文件，填入你的 API 密钥：
+编辑 `.env` 文件（已预配置为 Gemini）：
 
 ```env
 # Notion API Key (从 https://www.notion.so/my-integrations 获取)
-NOTION_API_KEY=secret_xxxxxxxxxxxxx
+NOTION_API_KEY=你的_Notion_Integration_Token
 
-# LLM API Key
-LLM_API_KEY=sk-xxxxxxxxxxxxx
-LLM_PROVIDER=openai  # 或 anthropic
-LLM_MODEL=gpt-4      # 或 claude-3-opus-20240229
+# Google Gemini (推荐 - 免费额度慷慨)
+LLM_PROVIDER=google
+GOOGLE_API_KEY=你的_Google_API_Key  # 从 https://aistudio.google.com/ 获取
+LLM_MODEL=gemini-2.5-flash
 ```
+
+**获取 Google API Key**:
+1. 访问 [Google AI Studio](https://aistudio.google.com/)
+2. 点击 "Get API key"
+3. 复制密钥到 `.env` 文件
+
+> 💡 **提示**: 详细的 Gemini 配置指南请查看 [GEMINI_SETUP.md](GEMINI_SETUP.md)
+
+### 使用其他 LLM（可选）
+
+<details>
+<summary>点击展开 OpenAI / Anthropic 配置</summary>
+
+**OpenAI**:
+```env
+LLM_PROVIDER=openai
+LLM_API_KEY=sk-your-openai-key
+LLM_MODEL=gpt-4
+```
+
+**Anthropic Claude**:
+```env
+LLM_PROVIDER=anthropic
+LLM_API_KEY=sk-ant-your-key
+LLM_MODEL=claude-3-opus-20240229
+```
+</details>
 
 #### 获取 Notion API Key:
 
