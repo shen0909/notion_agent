@@ -21,19 +21,25 @@ class Settings(BaseSettings):
 
     # LLM Configuration
     llm_api_key: str = Field(
-        ...,
-        description="API Key for LLM provider (OpenAI, Anthropic, etc.)",
+        default="",
+        description="API Key for LLM provider (OpenAI, Anthropic) - optional for Google",
         alias="LLM_API_KEY"
     )
 
+    google_api_key: str = Field(
+        default="",
+        description="Google API Key for Gemini",
+        alias="GOOGLE_API_KEY"
+    )
+
     llm_provider: str = Field(
-        default="openai",
-        description="LLM Provider (openai, anthropic, etc.)",
+        default="google",
+        description="LLM Provider (openai, anthropic, google)",
         alias="LLM_PROVIDER"
     )
 
     llm_model: str = Field(
-        default="gpt-4",
+        default="gemini-2.5-flash",
         description="Model name to use",
         alias="LLM_MODEL"
     )

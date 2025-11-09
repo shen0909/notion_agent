@@ -6,6 +6,7 @@ from typing import Optional
 from langchain.agents import AgentExecutor, create_react_agent
 from langchain_openai import ChatOpenAI
 from langchain_anthropic import ChatAnthropic
+from langchain_google_genai import ChatGoogleGenerativeAI
 
 from ..config import get_settings
 from ..tools.notion_tools import get_all_notion_tools
@@ -17,16 +18,34 @@ def create_llm():
     Create and configure the LLM based on settings.
 
     Returns:
-        BaseChatModel: Configured LLM instance (OpenAI or Anthropic)
+        BaseChatModel: Configured LLM instance (OpenAI, Anthropic, or Google Gemini)
 
     Raises:
-        ValueError: If unsupported LLM provider is specified
+        ValueError: If unsupported LLM provider is specified or required API key is missing
     """
     settings = get_settings()
 
     provider = settings.llm_provider.lower()
 
-    if provider == "openai":
+    if provider == "google" or provider == "gemini":
+        if not settings.google_api_key:
+            raise ValueError(
+                "GOOGLE_API_KEY is not set. Please set it in your .env file."
+            )
+
+        return ChatGoogleGenerativeAI(
+            model=settings.llm_model,
+            temperature=settings.llm_temperature,
+            max_output_tokens=settings.llm_max_tokens,
+            google_api_key=settings.google_api_key,
+        )
+
+    elif provider == "openai":
+        if not settings.llm_api_key:
+            raise ValueError(
+                "LLM_API_KEY is not set. Please set it in your .env file for OpenAI."
+            )
+
         return ChatOpenAI(
             model=settings.llm_model,
             temperature=settings.llm_temperature,
@@ -35,6 +54,11 @@ def create_llm():
         )
 
     elif provider == "anthropic":
+        if not settings.llm_api_key:
+            raise ValueError(
+                "LLM_API_KEY is not set. Please set it in your .env file for Anthropic."
+            )
+
         return ChatAnthropic(
             model=settings.llm_model,
             temperature=settings.llm_temperature,
@@ -45,7 +69,7 @@ def create_llm():
     else:
         raise ValueError(
             f"Unsupported LLM provider: {provider}. "
-            f"Supported providers: openai, anthropic"
+            f"Supported providers: google, openai, anthropic"
         )
 
 
